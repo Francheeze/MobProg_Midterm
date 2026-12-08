@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Image, StyleSheet} from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { C, useIncidents, Incident } from '../components/incidents/store';
+import { useDispatch, useSelector } from 'react-redux';
+import { C } from '../components/incidents/store';
 import CategorySelector from '../components/CategorySelector';
 import DescriptionInput from '../components/DescriptionInput';
 import { IncidentCategory } from '../constants/incidents';
@@ -12,14 +13,17 @@ import { Header } from '../components/incidents/ui';
 import LocationSelector from '../components/LocationSelector';
 import PhotoSlots from '../components/incidents/PhotoSlots';
 import PhotoSourceSheet from '../components/incidents/PhotoSourceSheet';
-import { takeAllPendingPhotos, subscribePendingPhoto } from '@/services/pendingPhoto';
+import { takeAllPendingPhotos } from '@/services/pendingPhoto';
 import { keepPhoto } from '../services/keepPhoto';
+import { fetchIncidentsRequest, saveIncidentRequest } from '../store/actions';
+import { RootState } from '../store/reducers';
+import { store } from '../store';
+import { Incident, IncidentDraft } from '../store/types';
 
 const MIN_IMAGES = 1;
 const MAX_IMAGES = 3;
 
-type Draft = Omit<Incident, 'id'> & { id?: string };
-const empty: Draft = { title: '', category: '', description: '', location: '', datetime: '', image:[] };
+const empty: IncidentDraft = { title: '', category: '', description: '', location: '', datetime: '', image: [] };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const toText = (d: Date) =>
@@ -30,26 +34,91 @@ const fromText = (t: string) => {
 };
 
 export default function Report() {
-  const { id } = useLocalSearchParams<{ id?: string }>();  const router = useRouter();
-  const { items, save } = useIncidents();
-  const [f, setF] = useState<Draft>(() => items.find(i => i.id === id) ?? empty);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
+  const dispatch = useDispatch<typeof store.dispatch>();
+  const { items, error: incidentError } = useSelector((state: RootState) => state.incidents);
+  const [f, setF] = useState<IncidentDraft>(empty);
   const [errors, setErrors] = useState<IncidentDetailsErrors>({});
   const [err, setErr] = useState('');
   const [photoErr, setPhotoErr] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [preparingPhotos, setPreparingPhotos] = useState(false);
+  const [loadedIncidentId, setLoadedIncidentId] = useState<string | null>(null);
+  const [pendingSave, setPendingSave] = useState<{
+    draft: IncidentDraft;
+    previousItems: Incident[];
+  } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const set = <K extends keyof Draft>(k: K) => (v: Draft[K]) =>
+  const set = <K extends keyof IncidentDraft>(k: K) => (v: IncidentDraft[K]) =>
     setF(prev => ({ ...prev, [k]: v }));
 
-  useFocusEffect(
-  useCallback(() => {
-    const uris = takeAllPendingPhotos();
-    console.log('PICKED UP URIS:', uris);
-    if (uris.length > 0) {
-      setF(prev => ({ ...prev, image: [...prev.image, ...uris].slice(0, MAX_IMAGES) }));
-      setPhotoErr('');
+  useEffect(() => {
+    if (id) {
+      dispatch(fetchIncidentsRequest());
     }
-  }, [])
-);
+  }, [dispatch, id]);
+
+  useEffect(() => {
+    if (!id) {
+      setF(empty);
+      setLoadedIncidentId(null);
+      return;
+    }
+
+    if (loadedIncidentId === id) return;
+
+    const existing = items.find(item => item.id === id);
+    if (existing) {
+      setF({
+        ...existing,
+        image: Array.isArray(existing.image) ? existing.image : [existing.image],
+      });
+      setLoadedIncidentId(id);
+    }
+  }, [id, items, loadedIncidentId]);
+
+  useEffect(() => {
+    if (!pendingSave) return;
+
+    if (incidentError) {
+      setSaveError(incidentError);
+      setPendingSave(null);
+      return;
+    }
+
+    const { draft, previousItems } = pendingSave;
+    const matchesDraft = (item: Incident) =>
+      item.title === draft.title &&
+      item.category === draft.category &&
+      item.description === draft.description &&
+      item.location === draft.location;
+    const saved = draft.id
+      ? items.some(item =>
+          item.id === draft.id &&
+          previousItems.find(previous => previous.id === item.id) !== item &&
+          matchesDraft(item)
+        )
+      : items.some(item =>
+          !previousItems.some(previous => previous.id === item.id) &&
+          matchesDraft(item)
+        );
+
+    if (saved) {
+      setPendingSave(null);
+      router.replace('/dashboard' as any);
+    }
+  }, [incidentError, items, pendingSave, router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const uris = takeAllPendingPhotos();
+      if (uris.length > 0) {
+        setF(prev => ({ ...prev, image: [...prev.image, ...uris].slice(0, MAX_IMAGES) }));
+        setPhotoErr('');
+      }
+    }, [])
+  );
 
 const openPicker = () => {
   DateTimePickerAndroid.open({
@@ -87,6 +156,8 @@ const openPicker = () => {
   const removeImage = (uri: string) => set('image')(f.image.filter(u => u !== uri));
 
   const submit = async () => {
+    if (preparingPhotos || pendingSave) return;
+
     const details = validateIncidentDetails((f.category || null) as IncidentCategory | null, f.description);
     setErrors(details);
 
@@ -98,18 +169,26 @@ const openPicker = () => {
 
     if (titleMissing || tooFewPhotos || Object.keys(details).length > 0) return;
 
-    // Copy photos into permanent storage so they survive an app restart
-    const photos = await Promise.all(f.image.map(keepPhoto));
+    setSaveError('');
+    setPreparingPhotos(true);
+    try {
+      const photos = await Promise.all(f.image.map(uri =>
+        /^https?:\/\//i.test(uri) ? uri : keepPhoto(uri)
+      ));
+      const draft: IncidentDraft = {
+        ...f,
+        image: photos,
+        datetime: f.datetime || new Date().toISOString().slice(0, 16).replace('T', ' '),
+      };
 
-    save({
-      ...f,
-      image: photos,
-      datetime: f.datetime || new Date().toISOString().slice(0, 16).replace('T', ' '),
-    });
-    router.replace('/dashboard' as any);
+      setPendingSave({ draft, previousItems: items });
+      dispatch(saveIncidentRequest(draft));
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not prepare the photos.');
+    } finally {
+      setPreparingPhotos(false);
+    }
   };
-
-console.log('PHOTOS STATE:', f.image);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -152,7 +231,15 @@ console.log('PHOTOS STATE:', f.image);
 </View>
         </View>
         {!!err && <Text style={s.err}>{err}</Text>}
-        <Pressable style={s.submit} onPress={submit}><Text style={s.submitTxt}>Submit report</Text></Pressable>
+        {!!saveError && <Text style={s.err}>{saveError}</Text>}
+        <Pressable
+          style={[s.submit, (preparingPhotos || pendingSave) && s.submitDisabled]}
+          onPress={submit}
+          disabled={preparingPhotos || pendingSave !== null}>
+          <Text style={s.submitTxt}>
+            {preparingPhotos ? 'Preparing photos...' : pendingSave ? 'Saving...' : 'Submit report'}
+          </Text>
+        </Pressable>
 
         <PhotoSourceSheet
           visible={sheetOpen}
@@ -202,5 +289,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     marginTop: 24,
   },
+  submitDisabled: { opacity: 0.6 },
   submitTxt: { color: '#fff', fontWeight: '700' },
   });
