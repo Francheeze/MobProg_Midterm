@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, CATEGORIES, Incident, useIncidents } from '../components/incidents/store';
+import { C, CATEGORIES, Incident, useIncidents, setCurrentUser, useCurrentUser } from '../components/incidents/store';
 import { Header, Thumb } from '../components/incidents/ui';
 import DrawerMenu from '../components/incidents/DrawerMenu';
 
@@ -18,11 +18,19 @@ function PhotoSwiper({ photos }: { photos: string[] }) {
       <ScrollView
         horizontal
         pagingEnabled
+        nestedScrollEnabled // ADDED
+        removeClippedSubviews={false} // ADDED
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={e => setIndex(Math.round(e.nativeEvent.contentOffset.x / w))}>
         {photos.map((uri, n) => (
-          <Pressable key={n} onPress={() => setFull(uri)}>
-            <Image source={{ uri }} style={{ width: w, height: 170, borderRadius: 6 }} resizeMode="cover" />
+          <Pressable key={n} onPress={() => setFull(uri)} style={{ width: w, height: 170 }}>
+            <Image
+              source={{ uri }}
+              style={{ width: w, height: 170, borderRadius: 6 }}
+              resizeMode="cover"
+              onLoad={() => console.log('IMAGE LOADED:', uri)} // ADDED
+              onError={e => console.log('IMAGE FAILED:', uri, e.nativeEvent.error)} // ADDED
+            />
           </Pressable>
         ))}
       </ScrollView>
@@ -49,6 +57,7 @@ export default function Dashboard() {
   const insets = useSafeAreaInsets();
   const { username } = useLocalSearchParams<{ username?: string }>();
   const { items } = useIncidents();
+  const currentUser = useCurrentUser();
   const [menuOpen, setMenuOpen] = useState(false);
   const [q, setQ] = useState('');
   const [category, setCategory] = useState<string | null>(null);
@@ -66,7 +75,7 @@ export default function Dashboard() {
         hitSlop={10}
         accessibilityLabel="Open menu"
         style={[s.menuButton, { top: insets.top + 12 }]}>
-        <Ionicons name="menu" size={28} color="#fff" />
+        <Text style={{ color: '#fff', fontSize: 28 }}>☰</Text>
       </Pressable>
       <View style={s.searchWrap}>
         <TextInput style={s.search} placeholder="Search by title, category, date" value={q} onChangeText={setQ} />
@@ -128,15 +137,7 @@ export default function Dashboard() {
                     </View>
                   ))}
                 </ScrollView>
-                <Pressable
-                  style={s.editButton}
-                  onPress={() => {
-                    const incidentId = preview.id;
-                    setPreview(null);
-                    router.push({ pathname: '/report', params: { id: incidentId } } as any);
-                  }}>
-                  <Text style={s.editText}>Edit report</Text>
-                </Pressable>
+                
               </>
             )}
           </View>
@@ -148,8 +149,8 @@ export default function Dashboard() {
       <DrawerMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
-        username={username ?? 'User'}
-        onLogout={() => router.replace('/login' as any)}
+        username={username ?? currentUser ?? 'User'}
+        onLogout={() => { setCurrentUser(null); router.replace('/login' as any); }}
       />
     </View>
   );
