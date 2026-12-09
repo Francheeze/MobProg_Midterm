@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { registerUser } from "../storage/users";
-
 export default function Register() {
   const router = useRouter();
   const [email, setEmail] = useState("");

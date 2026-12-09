@@ -1,12 +1,21 @@
 import { useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from './store';
+
+export const C = {
+  navy: '#0f2d55',
+  yellow: '#f5c332',
+  paper: '#e9e9e9',
+  line: '#c9c9c9',
+  ink: '#1c1c1c',
+  mute: '#6b6b6b',
+  bg: '#f4f5f7',
+};
 
 export function Header({ title, back }: { title: string; back?: boolean }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/dashboard' as any));
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/dashboard'));
   return (
     <View style={[s.header, { paddingTop: insets.top + 12 }]}>
       {back && <Pressable onPress={goBack} accessibilityLabel="Back"><Text style={s.back}>‹</Text></Pressable>}

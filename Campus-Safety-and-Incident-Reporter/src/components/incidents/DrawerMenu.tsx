@@ -3,7 +3,7 @@ import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from './store';
+import { C } from './ui';
 
 type Props = { visible: boolean; onClose: () => void; username: string; onLogout: () => void };
 
@@ -39,10 +39,10 @@ export default function DrawerMenu({ visible, onClose, username, onLogout }: Pro
     extrapolate: 'clamp',
   });
 
-  const go = (path: string) => {
+  const go = (path: typeof ITEMS[number]['path']) => {
     onClose();
     if (path === pathname) return; // already here, don't stack a duplicate screen
-    router.push({ pathname: path, params: { username } } as any);
+    router.push({ pathname: path, params: { username } });
   };
 
   return (
