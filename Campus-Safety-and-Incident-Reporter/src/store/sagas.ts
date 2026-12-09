@@ -1,11 +1,14 @@
 import { all, call, put, select, takeEvery, takeLatest } from 'redux-saga/effects';
 import { deleteIncident, getIncidents, saveIncident } from '../services/incidentService';
 import {
-  FETCH_INCIDENTS_REQUEST, SAVE_INCIDENT_REQUEST, DELETE_INCIDENT_REQUEST,
-  fetchIncidentsFailure, fetchIncidentsSuccess,
-  saveIncidentFailure, saveIncidentRequest, saveIncidentSuccess,
+  DELETE_INCIDENT_REQUEST,
   deleteIncidentFailure, deleteIncidentRequest, deleteIncidentSuccess,
+  FETCH_INCIDENTS_REQUEST,
+  fetchIncidentsFailure, fetchIncidentsSuccess,
+  SAVE_INCIDENT_REQUEST,
+  saveIncidentFailure, saveIncidentRequest, saveIncidentSuccess,
 } from './actions';
+import authSaga from './authSaga';
 import { RootState } from './reducers';
 import { Incident } from './types';
 
@@ -43,6 +46,7 @@ function* deleteIncidentSaga(action: ReturnType<typeof deleteIncidentRequest>) {
 
 export default function* rootSaga() {
   yield all([
+    authSaga(),
     takeLatest(FETCH_INCIDENTS_REQUEST, fetchIncidentsSaga),
     takeEvery(SAVE_INCIDENT_REQUEST, saveIncidentSaga),
     takeEvery(DELETE_INCIDENT_REQUEST, deleteIncidentSaga),
