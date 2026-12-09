@@ -1,22 +1,40 @@
-import { useState } from "react";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import {
-  View,
+  Alert,
+  Image,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  Image,
-  StyleSheet,
-  Alert,
+  View,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { registerUser } from "../storage/users";
+import { useDispatch, useSelector } from "react-redux";
+import { registerRequest } from "../store/authActions";
+import type { RootState } from "../store/reducers";
+
 export default function Register() {
   const router = useRouter();
+  const dispatch = useDispatch();
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const { notice, registerError } = useSelector((s: RootState) => s.auth);
 
-  const handleRegister = async () => {
+  // Show the result of registration
+  useEffect(() => {
+    if (registerError) {
+      Alert.alert("Registration failed", registerError);
+      dispatch({ type: "auth/CLEAR" });
+    }
+    if (notice) {
+      Alert.alert("Success", notice);
+      dispatch({ type: "auth/CLEAR" });
+      router.dismissTo("/login");
+    }
+  }, [notice, registerError]);
+
+  const handleRegister = () => {
     const cleanEmail = email.trim();
     const cleanUsername = username.trim();
 
@@ -26,7 +44,7 @@ export default function Register() {
     }
 
     // Must look like name@domain.com
-    const emailPattern = /^[^\s@]+@[^\s@]+$/;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailPattern.test(cleanEmail)) {
       Alert.alert("Invalid email", "Please enter a valid email address.");
       return;
@@ -37,20 +55,8 @@ export default function Register() {
       return;
     }
 
-    const error = await registerUser({
-      email: cleanEmail,
-      username: cleanUsername,
-      password,
-    });
-
-    if (error) {
-      Alert.alert("Registration failed", error);
-      return;
-    }
-
-    Alert.alert("Success", "Account created! You can now log in.");
-    router.replace("/login");
-}; 
+    dispatch(registerRequest(cleanEmail, cleanUsername, password));
+  };
 
   return (
     <View style={styles.container}>

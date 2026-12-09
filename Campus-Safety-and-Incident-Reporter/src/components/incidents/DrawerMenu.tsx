@@ -3,13 +3,16 @@ import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from './ui';
+import { useDispatch, useSelector } from 'react-redux';
+import { logoutRequest } from '../../store/authActions';
+import type { RootState } from '../../store/reducers';
+import { C } from './store';
 
 type Props = { visible: boolean; onClose: () => void; username: string; onLogout: () => void };
 
 const ITEMS = [
   { label: 'Dashboard', icon: 'grid-outline', path: '/dashboard' },
-{ label: 'Reports history', icon: 'time-outline', path: '/report-history' },
+  { label: 'Reports history', icon: 'time-outline', path: '/report-history' },
 ] as const;
 
 export default function DrawerMenu({ visible, onClose, username, onLogout }: Props) {
@@ -21,6 +24,18 @@ export default function DrawerMenu({ visible, onClose, username, onLogout }: Pro
   const x = useRef(new Animated.Value(drawerW)).current;
   const [mounted, setMounted] = useState(visible);
 
+  const dispatch = useDispatch();
+  const currentUser = useSelector((s: RootState) => s.auth.currentUser);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  // Leave the screen only after Supabase has signed out
+  useEffect(() => {
+    if (loggingOut && !currentUser) {
+      setLoggingOut(false);
+      onLogout();
+    }
+  }, [loggingOut, currentUser]);
+  
   useEffect(() => {
     if (visible) {
       setMounted(true);
@@ -88,7 +103,7 @@ export default function DrawerMenu({ visible, onClose, username, onLogout }: Pro
               <Text style={s.username} numberOfLines={1}>{username}</Text>
             </View>
             <Pressable
-              onPress={() => { onClose(); onLogout(); }}
+              onPress={() => { onClose(); setLoggingOut(true); dispatch(logoutRequest()); }}
               style={({ pressed }) => [s.logout, pressed && { opacity: 0.7 }]}>
               <Ionicons name="log-out-outline" size={18} color="#a32d2d" />
               <Text style={s.logoutText}>Log out</Text>

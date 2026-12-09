@@ -1,45 +1,54 @@
-import { useState } from "react";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import {
-  View,
+  Alert,
+  Image,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  Image,
-  StyleSheet,
-  Alert,
+  View,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { loginUser } from "../storage/users";
+import { useDispatch, useSelector } from "react-redux";
 import { setCurrentUser } from "../components/incidents/store";
+import { loginRequest, restoreRequest } from "../store/authActions";
+import type { RootState } from "../store/reducers";
 
 export default function Login() {
   const router = useRouter();
+  const dispatch = useDispatch();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const { currentUser, error } = useSelector((s: RootState) => s.auth);
 
-  const handleLogin = async () => {
+  // Check for a saved session when the screen opens
+  useEffect(() => {
+    dispatch(restoreRequest());
+  }, [dispatch]);
+
+  // Go to the dashboard once signed in
+  useEffect(() => {
+    if (!currentUser) return;
+    setCurrentUser(currentUser);
+    router.replace({
+      pathname: "/dashboard",
+      params: { username: currentUser },
+    });
+  }, [currentUser]);
+
+  // Show login errors
+  useEffect(() => {
+    if (!error) return;
+    Alert.alert("Login failed", error);
+    dispatch({ type: "auth/CLEAR" });
+  }, [error]);
+
+  const handleLogin = () => {
     if (!identifier.trim() || !password) {
-      Alert.alert("Missing fields", "Please enter your email/username and password.");
+      Alert.alert("Missing fields", "Please enter your email and password.");
       return;
     }
-
-    const user = await loginUser(identifier, password);
-
-    if (!user) {
-      Alert.alert("Login failed", "Incorrect email/username or password.");
-      return;
-    }
-
-    setCurrentUser(user.username);
-    router.replace({
-      pathname: "/dashboard",
-      params: { username: user.username },
-    });
-
-    router.replace({
-      pathname: "/dashboard",
-      params: { username: user.username },
-    });
+    dispatch(loginRequest(identifier.trim(), password));
   };
 
   return (
@@ -56,7 +65,7 @@ export default function Login() {
 
         <TextInput
           style={styles.input}
-          placeholder="Email or Username"
+          placeholder="Email"
           placeholderTextColor="#333"
           autoCapitalize="none"
           value={identifier}

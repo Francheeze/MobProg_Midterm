@@ -1,11 +1,11 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import {
   AppAction,
+  DELETE_INCIDENT_FAILURE, DELETE_INCIDENT_REQUEST, DELETE_INCIDENT_SUCCESS,
   FETCH_INCIDENTS_FAILURE, FETCH_INCIDENTS_REQUEST, FETCH_INCIDENTS_SUCCESS,
   SAVE_INCIDENT_FAILURE, SAVE_INCIDENT_REQUEST, SAVE_INCIDENT_SUCCESS,
-  DELETE_INCIDENT_FAILURE, DELETE_INCIDENT_REQUEST, DELETE_INCIDENT_SUCCESS,
-  SET_CURRENT_USER,
 } from './actions';
+import { authReducer } from './authReducer';
 import { Incident } from './types';
 
 type IncidentsState = { items: Incident[]; loading: boolean; error: string | null };
@@ -33,7 +33,7 @@ function incidentsReducer(state = incidentsInitial, action: AppAction): Incident
       };
     }
 
-    case DELETE_INCIDENT_SUCCESS:          // ← added
+    case DELETE_INCIDENT_SUCCESS:
       return {
         ...state,
         loading: false,
@@ -45,17 +45,6 @@ function incidentsReducer(state = incidentsInitial, action: AppAction): Incident
     case DELETE_INCIDENT_FAILURE:
       return { ...state, loading: false, error: action.payload };
 
-    default:
-      return state;
-  }
-}
-
-type AuthState = { currentUser: string | null };
-
-function authReducer(state: AuthState = { currentUser: null }, action: AppAction): AuthState {
-  switch (action.type) {
-    case SET_CURRENT_USER:
-      return { currentUser: action.payload };
     default:
       return state;
   }
