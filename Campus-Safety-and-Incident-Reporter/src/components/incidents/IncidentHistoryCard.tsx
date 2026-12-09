@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, Image, Pressable } from "react-native";
-import { C } from "./store";
+import { C } from "./ui";
 
 type IncidentHistoryCardProps = {
   photo: string;

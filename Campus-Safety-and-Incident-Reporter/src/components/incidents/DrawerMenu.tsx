@@ -54,10 +54,10 @@ export default function DrawerMenu({ visible, onClose, username, onLogout }: Pro
     extrapolate: 'clamp',
   });
 
-  const go = (path: string) => {
+  const go = (path: typeof ITEMS[number]['path']) => {
     onClose();
     if (path === pathname) return; // already here, don't stack a duplicate screen
-    router.push({ pathname: path, params: { username } } as any);
+    router.push({ pathname: path, params: { username } });
   };
 
   return (
