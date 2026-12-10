@@ -10,7 +10,11 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npm install
    ```
 
-2. Start the app
+2. Configure Supabase by copying `.env.example` to `.env` and adding your project URL and anon key. Keep `EXPO_PUBLIC_USE_RN_FETCH=1` enabled for Supabase requests on Expo. After changing environment variables, restart with `npx expo start --clear`.
+
+3. In the Supabase SQL Editor, run [`supabase/incident-photos.sql`](./supabase/incident-photos.sql) to configure the photo bucket and its access policies.
+
+4. Start the app
 
    ```bash
    npx expo start

@@ -50,9 +50,12 @@ function getStoragePath(uri: string): string | null {
 async function getDisplayUri(path: string): Promise<string> {
   if (/^https?:\/\//i.test(path) || /^(file|content|blob):\/\//i.test(path)) return path;
 
+  const objectPath = path.startsWith(`${PHOTO_BUCKET}/`)
+    ? path.slice(PHOTO_BUCKET.length + 1)
+    : path;
   const { data, error } = await supabase.storage
     .from(PHOTO_BUCKET)
-    .createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
+    .createSignedUrl(objectPath, SIGNED_URL_TTL_SECONDS);
   if (error) throw new Error(`Could not access incident photo: ${error.message}`);
   return data.signedUrl;
 }

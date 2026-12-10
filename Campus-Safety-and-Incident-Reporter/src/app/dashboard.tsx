@@ -104,7 +104,11 @@ export default function Dashboard() {
               accessibilityState={{ selected }}
               onPress={() => setCategory(option)}
               style={[s.category, selected && s.categorySelected]}>
-              <Text style={[s.categoryText, selected && s.categoryTextSelected]}>{option ?? 'All'}</Text>
+              <Text
+                numberOfLines={1}
+                style={[s.categoryText, selected && s.categoryTextSelected]}>
+                {option ?? 'All'}
+              </Text>
             </Pressable>
           );
         })}
@@ -198,8 +202,8 @@ const s = StyleSheet.create({
    menuButton: { position: 'absolute', right: 16, zIndex: 10 },
   searchWrap: { flexDirection: 'row', alignItems: 'center', margin: 16, marginBottom: 0, paddingHorizontal: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 6 },
   search: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 13, borderWidth: 0, backgroundColor: 'transparent' },
-  categories: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 8, alignItems: 'center' },
-  categoriesScroll: { flexGrow: 0 },
+  categories: { flexDirection: 'row', flexWrap: 'nowrap', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 8, alignItems: 'center' },
+  categoriesScroll: { flexGrow: 0, flexShrink: 0 },
   summary: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   summaryMetric: { flex: 1, backgroundColor: '#fff', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: C.line },
   summaryNumber: { color: C.navy, fontSize: 20, fontWeight: '700' },
@@ -210,9 +214,9 @@ const s = StyleSheet.create({
   errorBox: { backgroundColor: '#fcebeb', padding: 12, borderRadius: 6, marginBottom: 12 },
   errorText: { color: '#a32d2d', marginBottom: 6 },
   retryText: { color: C.navy, fontWeight: '700' },
-  category: { borderWidth: 1, borderColor: C.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: '#fff' },
+  category: { flexShrink: 0, minHeight: 32, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: '#fff' },
   categorySelected: { borderColor: C.navy, backgroundColor: C.navy },
-  categoryText: { color: C.ink, fontSize: 12, fontWeight: '600' },
+  categoryText: { flexShrink: 0, color: C.ink, fontSize: 12, fontWeight: '600' },
   categoryTextSelected: { color: '#fff' },
   card: { backgroundColor: C.paper, padding: 10, borderRadius: 6, marginBottom: 14 },
   row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
