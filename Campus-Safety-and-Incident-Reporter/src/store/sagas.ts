@@ -24,9 +24,15 @@ function* fetchIncidentsSaga() {
 function* saveIncidentSaga(action: ReturnType<typeof saveIncidentRequest>) {
   try {
     const draft = action.payload;
-    // New reports get stamped with whoever is logged in
-    const author: string | null = yield select((s: RootState) => s.auth.currentUser);
-    const toSave = draft.id ? draft : { ...draft, author: author ?? 'unknown' };
+    const author: string | null = yield select((s: RootState) => s.auth.userId);
+    let toSave = draft;
+    if (!draft.id) {
+      if (!author) {
+        yield put(saveIncidentFailure('Sign in before submitting a report.'));
+        return;
+      }
+      toSave = { ...draft, author };
+    }
 
     const saved: Incident = yield call(saveIncident, toSave);
     yield put(saveIncidentSuccess(saved));

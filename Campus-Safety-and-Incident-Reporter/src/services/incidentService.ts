@@ -137,6 +137,7 @@ const toRow = (draft: IncidentDraft, image: string[]) => ({
   location: draft.location,
   datetime: draft.datetime,
   image,
+  ...(draft.author !== undefined ? { author: draft.author } : {}),
 });
 
 export async function getIncidents(): Promise<Incident[]> {
