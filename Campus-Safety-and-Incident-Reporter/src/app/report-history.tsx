@@ -64,11 +64,11 @@ export default function ReportHistory() {
   const { username } = useLocalSearchParams<{ username?: string }>();
   const { items, loading, error } = useSelector((state: RootState) => state.incidents);
   const currentUser = useSelector((state: RootState) => state.auth.currentUser);
+  const userId = useSelector((state: RootState) => state.auth.userId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Incident | null>(null);
-  const activeUser = username ?? currentUser;
-  const reports = activeUser ? items.filter((report) => report.author === activeUser) : items;
+  const reports = userId ? items.filter((report) => report.author === userId) : [];
   useEffect(() => {
     dispatch(fetchIncidentsRequest());
   }, [dispatch]);

@@ -10,7 +10,10 @@ const initial: AuthState = {
 
 export function authReducer(state = initial, action: any): AuthState {
   switch (action.type) {
-    case SET_CURRENT_USER: return { ...state, currentUser: action.payload };
+    case SET_CURRENT_USER:
+      return action.payload === null
+        ? { ...state, currentUser: null, userId: null }
+        : { ...state, currentUser: action.payload };
     case 'auth/SUCCESS':
       return { ...initial, currentUser: action.user.username, userId: action.user.id };
     case 'auth/FAILURE': return { ...state, error: action.message };
